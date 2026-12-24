@@ -3,7 +3,6 @@ import {
   CalendarDays,
   Home,
   LogOut,
-  MessageCircleHeart,
   Scale,
   Settings,
   Stethoscope,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { NavRoute } from '../types/nav'
 import { LotusIcon } from './LotusIcon'
+import { MiraButterflyIcon } from './MiraButterflyIcon'
 
 interface SidebarProps {
   activeRoute: NavRoute
@@ -26,12 +26,13 @@ const NAV_ITEMS: {
   id: NavRoute
   label: string
   sublabel?: string
-  icon: typeof Home
+  icon?: typeof Home
+  useButterfly?: boolean
 }[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'learn', label: 'Learn', icon: BookOpen },
   { id: 'track', label: 'Track', icon: CalendarDays },
-  { id: 'mira', label: 'MIRA', icon: MessageCircleHeart },
+  { id: 'mira', label: 'MIRA', useButterfly: true },
   { id: 'choose', label: 'Choose', icon: Scale },
   { id: 'connect', label: 'Connect', icon: Stethoscope },
   { id: 'support', label: 'Support', sublabel: '(Sakhi Circle)', icon: Users },
@@ -82,7 +83,7 @@ export function Sidebar({
 
       {/* Navigation items */}
       <nav aria-label="Primary navigation" className="flex-1 space-y-1">
-        {NAV_ITEMS.map(({ id, label, sublabel, icon: Icon }) => {
+        {NAV_ITEMS.map(({ id, label, sublabel, icon: Icon, useButterfly }) => {
           const isActive = activeRoute === id
           return (
             <button
@@ -95,12 +96,16 @@ export function Sidebar({
                   : 'text-plum-dark/85 hover:bg-white/70 hover:text-plum-primary'
               }`}
             >
-              <Icon
-                className={`h-[18px] w-[18px] shrink-0 ${
-                  isActive ? 'text-white' : 'text-[#5B21B6]'
-                }`}
-                strokeWidth={2}
-              />
+              {useButterfly ? (
+                <MiraButterflyIcon className="h-[22px] w-[24px] shrink-0" />
+              ) : Icon ? (
+                <Icon
+                  className={`h-[18px] w-[18px] shrink-0 ${
+                    isActive ? 'text-white' : 'text-[#5B21B6]'
+                  }`}
+                  strokeWidth={2}
+                />
+              ) : null}
               <span className="flex flex-col leading-tight">
                 <span>{label}</span>
                 {sublabel && (

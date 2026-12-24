@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   ArrowRight,
   BookOpen,
-  Bot,
   CalendarDays,
   Heart,
   Lightbulb,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react'
 import { CycleDonut } from '../components/CycleDonut'
 import { LotusIcon } from '../components/LotusIcon'
+import { MiraButterflyIcon } from '../components/MiraButterflyIcon'
 import { supabase } from '../lib/supabase'
 import type { NavRoute } from '../types/nav'
 
@@ -118,7 +118,8 @@ export function HomeScreen({
     bg: string
     pillBg: string
     iconColor: string
-    icon: typeof BookOpen
+    icon?: typeof BookOpen
+    useButterfly?: boolean
   }[] = [
     {
       id: 'learn',
@@ -148,7 +149,7 @@ export function HomeScreen({
       bg: 'bg-card-lavender',
       pillBg: 'bg-card-lavender-pill text-[#4C1D95] hover:bg-[#CEBFFB]',
       iconColor: 'text-[#6D28D9]',
-      icon: Bot,
+      useButterfly: true,
     },
     {
       id: 'choose',
@@ -283,7 +284,17 @@ export function HomeScreen({
       <section aria-label="Quick actions">
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {quickActions.map(
-            ({ id, title, description, cta, bg, pillBg, iconColor, icon: Icon }) => (
+            ({
+              id,
+              title,
+              description,
+              cta,
+              bg,
+              pillBg,
+              iconColor,
+              icon: Icon,
+              useButterfly,
+            }) => (
               <div
                 key={id}
                 onClick={() => onNavigate(id)}
@@ -298,10 +309,14 @@ export function HomeScreen({
                 className={`card-shadow group flex h-full cursor-pointer flex-col justify-between rounded-[18px] border border-white/80 ${bg} px-4 py-4 text-left transition hover:-translate-y-0.5`}
               >
                 <div>
-                  <Icon
-                    className={`h-8 w-8 ${iconColor}`}
-                    strokeWidth={1.9}
-                  />
+                  {useButterfly ? (
+                    <MiraButterflyIcon className="h-9 w-10" />
+                  ) : Icon ? (
+                    <Icon
+                      className={`h-8 w-8 ${iconColor}`}
+                      strokeWidth={1.9}
+                    />
+                  ) : null}
                   <h3 className="mt-2.5 text-[16px] font-extrabold text-[#3B0764]">
                     {title}
                   </h3>
