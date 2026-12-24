@@ -1,11 +1,11 @@
 import {
   BookOpen,
-  CalendarHeart,
+  CalendarDays,
   Home,
   LogOut,
+  MessageCircleHeart,
   Scale,
   Settings,
-  Sparkles,
   Stethoscope,
   Users,
   X,
@@ -30,11 +30,11 @@ const NAV_ITEMS: {
 }[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'learn', label: 'Learn', icon: BookOpen },
-  { id: 'track', label: 'Track', icon: CalendarHeart },
-  { id: 'mira', label: 'MIRA', icon: Sparkles },
+  { id: 'track', label: 'Track', icon: CalendarDays },
+  { id: 'mira', label: 'MIRA', icon: MessageCircleHeart },
   { id: 'choose', label: 'Choose', icon: Scale },
   { id: 'connect', label: 'Connect', icon: Stethoscope },
-  { id: 'support', label: 'Support', sublabel: 'Sakhi Circle', icon: Users },
+  { id: 'support', label: 'Support', sublabel: '(Sakhi Circle)', icon: Users },
 ]
 
 export function Sidebar({
@@ -51,34 +51,34 @@ export function Sidebar({
   }
 
   const sidebarContent = (
-    <div className="flex h-full w-[240px] flex-col border-r border-line-soft bg-white px-4 py-5">
-      {/* Brand header */}
-      <div className="mb-6 flex items-center justify-between px-1">
-        <button
-          type="button"
-          onClick={() => handleSelect('home')}
-          className="flex items-center gap-2.5 text-left"
-        >
-          <LotusIcon className="h-10 w-10 shrink-0" />
-          <div className="leading-tight">
-            <div className="text-[17px] font-bold tracking-tight text-plum-dark">
-              Sakhi Chakra
-            </div>
-            <div className="text-[11px] font-medium text-muted-plum">
-              Learn • Track • Care
-            </div>
-          </div>
-        </button>
-
+    <div className="flex h-full w-[224px] flex-col bg-lavender-bg px-3.5 py-5">
+      {/* Close button on mobile */}
+      <div className="mb-1 flex justify-end lg:hidden">
         <button
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation menu"
-          className="rounded-lg p-1.5 text-muted-plum hover:bg-lavender-bg lg:hidden"
+          className="rounded-lg p-1 text-muted-plum hover:bg-white/70"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
+
+      {/* Centered brand block matching mockup */}
+      <button
+        type="button"
+        onClick={() => handleSelect('home')}
+        className="mb-5 flex flex-col items-center text-center"
+      >
+        <LotusIcon className="h-12 w-16" />
+        <span className="mt-1 text-[22px] font-extrabold leading-[1.05] tracking-tight text-[#4A176D]">
+          Sakhi
+          <span className="block">Chakra</span>
+        </span>
+        <span className="mt-1.5 text-[10px] font-semibold tracking-wide text-plum-dark/70">
+          Learn • Track • Care
+        </span>
+      </button>
 
       {/* Navigation items */}
       <nav aria-label="Primary navigation" className="flex-1 space-y-1">
@@ -89,23 +89,24 @@ export function Sidebar({
               key={id}
               type="button"
               onClick={() => handleSelect(id)}
-              className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
+              className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold transition-all ${
                 isActive
-                  ? 'bg-plum-primary text-white shadow-sm shadow-plum-primary/25'
-                  : 'text-plum-dark/80 hover:bg-lavender-bg hover:text-plum-primary'
+                  ? 'bg-gradient-to-r from-[#9333EA] to-[#7C229A] text-white shadow-md shadow-purple-700/20'
+                  : 'text-plum-dark/85 hover:bg-white/70 hover:text-plum-primary'
               }`}
             >
               <Icon
                 className={`h-[18px] w-[18px] shrink-0 ${
-                  isActive ? 'text-white' : 'text-plum-primary/80'
+                  isActive ? 'text-white' : 'text-[#5B21B6]'
                 }`}
+                strokeWidth={2}
               />
               <span className="flex flex-col leading-tight">
                 <span>{label}</span>
                 {sublabel && (
                   <span
                     className={`text-[11px] font-medium ${
-                      isActive ? 'text-white/80' : 'text-muted-plum'
+                      isActive ? 'text-white/85' : 'text-plum-dark/70'
                     }`}
                   >
                     {sublabel}
@@ -123,35 +124,43 @@ export function Sidebar({
         })}
       </nav>
 
-      {/* Bottom promo card */}
-      <div className="mt-5 rounded-[18px] bg-gradient-to-br from-card-pink via-card-lavender to-lavender-bg p-4">
-        <p className="text-xs font-semibold leading-relaxed text-plum-dark">
-          You are not alone <span aria-hidden="true">💜</span>
+      {/* Bottom blush promo card with women illustration */}
+      <div className="mt-4 overflow-hidden rounded-[18px] bg-gradient-to-b from-[#FCE1EE] to-[#F9D5E8] pt-3.5 text-center">
+        <p className="px-3 text-[13px] font-bold leading-snug text-[#4A176D]">
+          You are
+          <span className="block">
+            not alone <span aria-hidden="true">💜</span>
+          </span>
         </p>
-        <p className="mt-0.5 text-[11px] text-muted-plum">
+        <p className="mt-0.5 px-3 text-[10.5px] font-medium text-plum-dark/75">
           Together we thrive.
         </p>
         <button
           type="button"
           onClick={() => handleSelect('support')}
-          className="mt-3 w-full rounded-xl bg-white/90 py-1.5 text-xs font-semibold text-plum-primary transition hover:bg-white"
+          className="mt-2.5 block w-full overflow-hidden"
+          aria-label="Open Sakhi Circle"
         >
-          Open Sakhi Circle
+          <img
+            src="/images/sakhi-circle.jpg"
+            alt="Women supporting each other"
+            className="h-24 w-full object-cover object-top mix-blend-multiply"
+          />
         </button>
       </div>
 
       {/* Settings & Logout */}
-      <div className="mt-4 space-y-1 border-t border-line-soft pt-3">
+      <div className="mt-3 space-y-0.5 px-1">
         <button
           type="button"
           onClick={() => handleSelect('settings')}
-          className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition ${
             activeRoute === 'settings'
-              ? 'bg-card-lavender text-plum-primary font-semibold'
-              : 'text-muted-plum hover:bg-lavender-bg hover:text-plum-dark'
+              ? 'bg-white text-plum-primary font-semibold'
+              : 'text-plum-dark/80 hover:bg-white/60'
           }`}
         >
-          <Settings className="h-[17px] w-[17px]" />
+          <Settings className="h-[17px] w-[17px] text-[#4A176D]" />
           Settings
         </button>
         <button
@@ -160,9 +169,9 @@ export function Sidebar({
             onCloseMobile()
             onLogout()
           }}
-          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium text-muted-plum transition hover:bg-card-pink/60 hover:text-rose-700"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-plum-dark/80 transition hover:bg-white/60 hover:text-rose-700"
         >
-          <LogOut className="h-[17px] w-[17px]" />
+          <LogOut className="h-[17px] w-[17px] text-[#4A176D]" />
           Logout
         </button>
       </div>
@@ -171,12 +180,10 @@ export function Sidebar({
 
   return (
     <>
-      {/* Desktop fixed 240px sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[224px] lg:block">
         {sidebarContent}
       </aside>
 
-      {/* Mobile collapsible drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <button

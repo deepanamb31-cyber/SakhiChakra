@@ -120,7 +120,7 @@ function App() {
   }, [showToast])
 
   return (
-    <div className="min-h-svh bg-lavender-bg text-plum-dark">
+    <div className="min-h-svh bg-canvas text-plum-dark">
       <Sidebar
         activeRoute={activeRoute}
         onNavigate={handleNavigate}
@@ -130,7 +130,7 @@ function App() {
         activeCircleName={activeCircleName}
       />
 
-      <div className="flex min-h-svh flex-col lg:pl-[240px]">
+      <div className="flex min-h-svh flex-col lg:pl-[224px]">
         <TopBar
           activeRoute={activeRoute}
           displayName={displayName}
@@ -138,7 +138,7 @@ function App() {
           onNavigate={handleNavigate}
         />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1260px] flex-1 px-4 pb-6 pt-1 sm:px-6 lg:px-7">
           {activeRoute === 'home' && (
             <HomeScreen
               displayName={displayName}
