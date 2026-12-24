@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lavender-bg: #f7f3fc;
+  --color-plum-primary: #6d288c;
+  --color-plum-hover: #581f72;
+  --color-plum-dark: #2c1638;
+  --color-muted-plum: #6c5a78;
+  --color-line-soft: #e9dff4;
+
+  --color-card-pink: #fce7f3;
+  --color-card-mint: #dcfce7;
+  --color-card-lavender: #ede9fe;
+  --color-card-peach: #ffedd5;
+  --color-card-blue: #e0f2fe;
+
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-script: 'Caveat', 'Segoe Script', 'Brush Script MT', cursive;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-lavender-bg);
+    color: var(--color-plum-dark);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--color-lavender-bg);
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+.card-shadow {
+  box-shadow: 0 10px 30px -18px rgba(109, 40, 140, 0.16), 0 2px 8px -2px rgba(44, 22, 56, 0.04);
+}
