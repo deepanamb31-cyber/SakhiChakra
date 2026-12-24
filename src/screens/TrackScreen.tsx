@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { CalendarHeart, Loader2, Plus } from 'lucide-react'
 import { CycleDonut } from '../components/CycleDonut'
 import { supabase } from '../lib/supabase'
+import { getGuestUserId } from '../lib/guestUser'
 import type { NavRoute } from '../types/nav'
 import type { Tables } from '../types/database.types'
 
@@ -51,7 +52,7 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
   const [savingSymptom, setSavingSymptom] = useState(false)
 
   const fetchTrackingData = useCallback(async () => {
-    const { data: authData } = await supabase.auth.getUser()
+    const guestId = getGuestUserId()
     const [sumRes, cycRes, symRes] = await Promise.all([
       supabase.from('cycle_summaries').select('*').limit(1).maybeSingle(),
       supabase
@@ -67,7 +68,7 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
     ])
 
     return {
-      userId: authData.user?.id ?? null,
+      userId: guestId,
       summary: sumRes.data ?? null,
       cycles: cycRes.data ?? [],
       symptoms: symRes.data ?? [],
@@ -108,7 +109,7 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
     setSavingCycle(true)
     setFeedback(null)
 
-    const { error } = await supabase.from('cycle_logs').insert({
+    await supabase.from('user_profiles').upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true }); const { error } = await supabase.from('cycle_logs').insert({
       user_id: userId,
       start_date: startDate,
       end_date: endDate || null,
@@ -142,7 +143,7 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
     setSavingSymptom(true)
     setFeedback(null)
 
-    const { error } = await supabase.from('symptom_logs').insert({
+    await supabase.from('user_profiles').upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true }); const { error } = await supabase.from('symptom_logs').insert({
       user_id: userId,
       log_date: logDate,
       flow,
@@ -190,7 +191,7 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
               <p className="text-lg font-extrabold text-plum-dark">
                 {summary?.avg_cycle_length_days
                   ? `${summary.avg_cycle_length_days} days`
-                  : '—'}
+                  : 'â€”'}
               </p>
             </div>
             <div className="rounded-2xl bg-white/85 px-4 py-2.5">
@@ -218,7 +219,7 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
             onClick={() => onNavigate('settings')}
             className="rounded-xl bg-plum-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-plum-hover"
           >
-            Go to Settings →
+            Go to Settings â†’
           </button>
         </div>
       )}
@@ -404,7 +405,7 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
                 <li key={c.id} className="flex items-center justify-between py-2.5">
                   <span className="font-semibold text-plum-dark">
                     {c.start_date}
-                    {c.end_date ? ` → ${c.end_date}` : ' (ongoing)'}
+                    {c.end_date ? ` â†’ ${c.end_date}` : ' (ongoing)'}
                   </span>
                   {c.notes && (
                     <span className="text-muted-plum">{c.notes}</span>
@@ -430,7 +431,7 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
                       {s.log_date}
                     </span>
                     <span className="text-muted-plum capitalize">
-                      {s.flow ?? '—'} · {s.mood ?? '—'} · pain{' '}
+                      {s.flow ?? 'â€”'} Â· {s.mood ?? 'â€”'} Â· pain{' '}
                       {s.pain_level ?? 0}/10
                     </span>
                   </div>
@@ -448,3 +449,4 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
     </div>
   )
 }
+

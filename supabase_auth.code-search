@@ -1,0 +1,45 @@
+# Query: supabase.auth
+# ContextLines: 1
+
+9 results - 5 files
+
+src\App.tsx:
+  116    const handleLogout = useCallback(async () => {
+  117:     await supabase.auth.signOut()
+  118      showToast('Signed out safely. See you soon 💜')
+
+src\screens\MiraScreen.tsx:
+  226        const [authRes, msgRes, docRes, prodRes, sumRes] = await Promise.all([
+  227:         • const userId = getGuestUserId();,
+  228          supabase
+
+src\screens\SakhiCircleScreen.tsx:
+  156  
+  157:     const { data: authData } = await supabase.auth.getUser()
+  158  
+
+  212  
+  213:     const { data: authData } = await supabase.auth.getUser()
+  214  
+
+src\screens\SettingsScreen.tsx:
+  21    useEffect(() => {
+  22:     void • const userId = getGuestUserId();.then(({ data }) => {
+  23        setUserEmail(data.user?.email ?? null)
+
+  36      setStatus(null)
+  37:     const { data, error } = await supabase.auth.signInWithPassword({
+  38        email,
+
+  52      setStatus(null)
+  53:     const { data, error } = await supabase.auth.signUp({
+  54        email,
+
+  67    const handleSignOut = async () => {
+  68:     await supabase.auth.signOut()
+  69      setUserEmail(null)
+
+src\screens\TrackScreen.tsx:
+  53    const fetchTrackingData = useCallback(async () => {
+  54:     const { data: authData } = await supabase.auth.getUser()
+  55      const [sumRes, cycRes, symRes] = await Promise.all([
