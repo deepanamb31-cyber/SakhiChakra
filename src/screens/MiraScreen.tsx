@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
@@ -110,16 +110,16 @@ function detectIntent(
     'emergency',
     'urgent',
     'clot',
-    'तेज़ दर्द',
-    'ज़्यादा ब्लीडिंग',
-    'चक्कर',
-    'बुखार',
-    'तीव्र वेदना',
-    'जास्त रक्तस्त्राव',
-    'ਤੇਜ਼ ਦਰਦ',
-    'ਜ਼ਿਆਦਾ ਬਲੀਡਿੰਗ',
-    'കടുത്ത വേദന',
-    'അമിത രക്തസ്രാവം',
+    'à¤¤à¥‡à¤œà¤¼ à¤¦à¤°à¥à¤¦',
+    'à¤œà¤¼à¥à¤¯à¤¾à¤¦à¤¾ à¤¬à¥à¤²à¥€à¤¡à¤¿à¤‚à¤—',
+    'à¤šà¤•à¥à¤•à¤°',
+    'à¤¬à¥à¤–à¤¾à¤°',
+    'à¤¤à¥€à¤µà¥à¤° à¤µà¥‡à¤¦à¤¨à¤¾',
+    'à¤œà¤¾à¤¸à¥à¤¤ à¤°à¤•à¥à¤¤à¤¸à¥à¤¤à¥à¤°à¤¾à¤µ',
+    'à¨¤à©‡à¨œà¨¼ à¨¦à¨°à¨¦',
+    'à¨œà¨¼à¨¿à¨†à¨¦à¨¾ à¨¬à¨²à©€à¨¡à¨¿à©°à¨—',
+    'à´•à´Ÿàµà´¤àµà´¤ à´µàµ‡à´¦à´¨',
+    'à´…à´®à´¿à´¤ à´°à´•àµà´¤à´¸àµà´°à´¾à´µà´‚',
   ]
   if (urgentKeywords.some((k) => lower.includes(k))) return 'urgent'
 
@@ -127,12 +127,12 @@ function detectIntent(
     'cramp',
     'pain',
     'ache',
-    'ऐंठन',
-    'क्रैम्प',
-    'पोट',
-    'दुखते',
-    'ਦਰਦ',
-    'വേദന',
+    'à¤à¤‚à¤ à¤¨',
+    'à¤•à¥à¤°à¥ˆà¤®à¥à¤ª',
+    'à¤ªà¥‹à¤Ÿ',
+    'à¤¦à¥à¤–à¤¤à¥‡',
+    'à¨¦à¨°à¨¦',
+    'à´µàµ‡à´¦à´¨',
   ]
   if (crampKeywords.some((k) => lower.includes(k))) return 'cramps'
 
@@ -143,14 +143,14 @@ function detectIntent(
     'spinach',
     'eat',
     'nutrition',
-    'आयरन',
-    'भोजन',
-    'लोहयुक्त',
-    'आहार',
-    'ਆਇਰਨ',
-    'ਖੁਰਾਕ',
-    'ഇരുമ്പ്',
-    'ഭക്ഷണം',
+    'à¤†à¤¯à¤°à¤¨',
+    'à¤­à¥‹à¤œà¤¨',
+    'à¤²à¥‹à¤¹à¤¯à¥à¤•à¥à¤¤',
+    'à¤†à¤¹à¤¾à¤°',
+    'à¨†à¨‡à¨°à¨¨',
+    'à¨–à©à¨°à¨¾à¨•',
+    'à´‡à´°àµà´®àµà´ªàµ',
+    'à´­à´•àµà´·à´£à´‚',
   ]
   if (ironKeywords.some((k) => lower.includes(k))) return 'iron'
 
@@ -162,10 +162,10 @@ function detectIntent(
     'disc',
     'underwear',
     'compare',
-    'प्रोडक्ट',
-    'उत्पादन',
-    'ਪ੍ਰੋਡਕਟ',
-    'ഉൽപ്പന്ന',
+    'à¤ªà¥à¤°à¥‹à¤¡à¤•à¥à¤Ÿ',
+    'à¤‰à¤¤à¥à¤ªà¤¾à¤¦à¤¨',
+    'à¨ªà©à¨°à©‹à¨¡à¨•à¨Ÿ',
+    'à´‰àµ½à´ªàµà´ªà´¨àµà´¨',
   ]
   if (productKeywords.some((k) => lower.includes(k))) return 'products'
 
@@ -177,10 +177,10 @@ function detectIntent(
     'regular',
     'irregular',
     'period',
-    'साइकिल',
-    'चक्र',
-    'ਸਾਈਕਲ',
-    'ആർത്തവചക്രം',
+    'à¤¸à¤¾à¤‡à¤•à¤¿à¤²',
+    'à¤šà¤•à¥à¤°',
+    'à¨¸à¨¾à¨ˆà¨•à¨²',
+    'à´†àµ¼à´¤àµà´¤à´µà´šà´•àµà´°à´‚',
   ]
   if (cycleKeywords.some((k) => lower.includes(k))) return 'cycle'
 
@@ -345,7 +345,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
             'Microphone access was blocked. Please allow microphone permission or type below.',
           )
         } else {
-          setVoiceNotice('Could not capture voice right now — please try again or type.')
+          setVoiceNotice('Could not capture voice right now â€” please try again or type.')
         }
       }
 
@@ -375,7 +375,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
     }
     if (intent === 'products' && products.length > 0) {
       const topList = products
-        .map((p) => `${p.name} (${p.price != null ? `₹${p.price}` : p.category})`)
+        .map((p) => `${p.name} (${p.price != null ? `â‚¹${p.price}` : p.category})`)
         .join(', ')
       return {
         content: `${locale.replies.products} Top picks from our catalog: ${topList}. Visit Choose to compare side by side.`,
@@ -489,7 +489,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
           <div className="flex items-center gap-1 rounded-2xl bg-white/85 px-2.5 py-1.5 shadow-xs ring-1 ring-white">
             <LotusIcon className="h-8 w-10 shrink-0" />
             <span className="h-6 w-px bg-line-soft" aria-hidden="true" />
-            <MiraButterflyIcon className="h-10 w-11 shrink-0" />
+            <MiraButterflyIcon className="h-12 w-14 sm:h-11 sm:w-12 shrink-0" />
           </div>
           <div>
             <h2 className="text-xl font-extrabold leading-tight text-[#4A176D] sm:text-2xl">
@@ -578,7 +578,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
               onClick={() => setActiveTab('chat')}
               className="rounded-full bg-card-lavender px-3.5 py-1.5 text-xs font-bold text-plum-primary hover:bg-card-lavender-pill"
             >
-              Back to Chat →
+              Back to Chat â†’
             </button>
           </div>
 
@@ -649,7 +649,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               {userId
                 ? 'Synced to Supabase chat_messages'
-                : 'Guest mode — sign in under Settings to sync history'}
+                : 'Guest mode â€” sign in under Settings to sync history'}
             </span>
             <div className="flex items-center gap-3">
               {!userId && (
@@ -658,7 +658,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
                   onClick={() => onNavigate('settings')}
                   className="font-bold text-plum-primary hover:underline"
                 >
-                  Sign in →
+                  Sign in â†’
                 </button>
               )}
               <button
@@ -692,7 +692,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
                   >
                     {!isUser && (
                       <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-pink ring-1 ring-pink-200">
-                        <MiraButterflyIcon className="h-7 w-8" />
+                        <MiraButterflyIcon className="h-8 w-9" />
                       </div>
                     )}
 
@@ -775,7 +775,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
                                         {doc.name}
                                       </p>
                                       <p className="text-[11px] text-muted-plum">
-                                        {doc.specialty} · {doc.city}
+                                        {doc.specialty} Â· {doc.city}
                                       </p>
                                     </div>
                                   ))}
@@ -789,7 +789,7 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
                                   className="inline-flex items-center gap-1.5 rounded-full bg-plum-primary px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-plum-hover"
                                 >
                                   <Stethoscope className="h-3.5 w-3.5" />
-                                  Find a Doctor →
+                                  Find a Doctor â†’
                                 </button>
                                 <button
                                   type="button"
@@ -898,3 +898,4 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
     </div>
   )
 }
+

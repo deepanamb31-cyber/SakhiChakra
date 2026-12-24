@@ -1,4 +1,4 @@
-import {
+﻿import {
   BookOpen,
   CalendarDays,
   Home,
@@ -77,7 +77,7 @@ export function Sidebar({
           <span className="block">Chakra</span>
         </span>
         <span className="mt-1.5 text-[10px] font-semibold tracking-wide text-plum-dark/70">
-          Learn • Track • Care
+          Learn â€¢ Track â€¢ Care
         </span>
       </button>
 
@@ -97,7 +97,7 @@ export function Sidebar({
               }`}
             >
               {useButterfly ? (
-                <MiraButterflyIcon className="h-[22px] w-[24px] shrink-0" />
+                <MiraButterflyIcon className="h-7 w-8 sm:h-6 sm:w-7 shrink-0" />
               ) : Icon ? (
                 <Icon
                   className={`h-[18px] w-[18px] shrink-0 ${
@@ -134,7 +134,7 @@ export function Sidebar({
         <p className="px-3 text-[13px] font-bold leading-snug text-[#4A176D]">
           You are
           <span className="block">
-            not alone <span aria-hidden="true">💜</span>
+            not alone <span aria-hidden="true">ðŸ’œ</span>
           </span>
         </p>
         <p className="mt-0.5 px-3 text-[10.5px] font-medium text-plum-dark/75">
@@ -205,3 +205,4 @@ export function Sidebar({
     </>
   )
 }
+
