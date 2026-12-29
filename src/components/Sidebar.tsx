@@ -77,7 +77,7 @@ export function Sidebar({
           <span className="block">Chakra</span>
         </span>
         <span className="mt-1.5 text-[10px] font-semibold tracking-wide text-plum-dark/70">
-          Learn â€¢ Track â€¢ Care
+          Learn • Track • Care
         </span>
       </button>
 

@@ -165,11 +165,7 @@ export function TrackScreen({ userId }: TrackScreenProps) {
           <h2 className="mt-2 text-xl font-extrabold text-plum-dark sm:text-2xl">
             Monitor your cycle and symptoms
           </h2>
-          <p className="mt-1 max-w-xl text-xs text-muted-plum sm:text-sm">
-            Powered by Supabase tables <code className="font-semibold">cycle_logs</code>,{' '}
-            <code className="font-semibold">symptom_logs</code>, and the{' '}
-            <code className="font-semibold">cycle_summaries</code> view.
-          </p>
+          
 
           <div className="mt-4 flex flex-wrap gap-3">
             <div className="rounded-2xl bg-white/85 px-4 py-2.5">
@@ -179,7 +175,7 @@ export function TrackScreen({ userId }: TrackScreenProps) {
               <p className="text-lg font-extrabold text-plum-dark">
                 {summary?.avg_cycle_length_days
                   ? `${summary.avg_cycle_length_days} days`
-                  : 'â€”'}
+                  : '—'}
               </p>
             </div>
             <div className="rounded-2xl bg-white/85 px-4 py-2.5">
@@ -403,7 +399,7 @@ export function TrackScreen({ userId }: TrackScreenProps) {
                       {s.log_date}
                     </span>
                     <span className="text-muted-plum capitalize">
-                      {s.flow ?? 'â€”'} Â· {s.mood ?? 'â€”'} Â· pain{' '}
+                      {s.flow ?? '—'} · {s.mood ?? '—'} · pain{' '}
                       {s.pain_level ?? 0}/10
                     </span>
                   </div>

@@ -354,7 +354,7 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
             'Microphone access was blocked. Please allow microphone permission or type below.',
           )
         } else {
-          setVoiceNotice('Could not capture voice right now â€” please try again or type.')
+          setVoiceNotice('Could not capture voice right now — please try again or type.')
         }
       }
 
@@ -737,7 +737,7 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               {userId
                 ? 'Synced to Supabase chat_messages'
-                : 'Guest mode â€” sign in under Settings to sync history'}
+                : 'Guest mode — sign in under Settings to sync history'}
             </span>
             <div className="flex items-center gap-3">
               {!userId && (
@@ -877,7 +877,7 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
                                         {doc.name}
                                       </p>
                                       <p className="text-[11px] text-muted-plum">
-                                        {doc.specialty} Â· {doc.city}
+                                        {doc.specialty} · {doc.city}
                                       </p>
                                     </div>
                                   ))}
