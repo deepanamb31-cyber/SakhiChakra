@@ -16,7 +16,8 @@ import {
 } from 'lucide-react'
 import { LotusIcon } from '../components/LotusIcon'
 import { MiraButterflyIcon } from '../components/MiraButterflyIcon'
-import { MIRA_LANG_LIST, MIRA_LOCALES, type MiraLang } from '../data/miraLocales'
+import { MIRA_LANG_LIST, MIRA_LOCALES, type MiraLang } from '../data/docs/miraLocales'
+import { searchKnowledgeBase } from '../data/miraKnowledgeBase'
 import { supabase } from '../lib/supabase'
 import type { Tables } from '../types/database.types'
 import type { NavRoute } from '../types/nav'
@@ -364,9 +365,38 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
 
   const buildReply = (text: string): { content: string; isEscalation: boolean } => {
     const intent = detectIntent(text)
+    const kbMatch = searchKnowledgeBase(text)
+
     if (intent === 'urgent') {
-      return { content: locale.replies.urgent, isEscalation: true }
+      const extra =
+        kbMatch && kbMatch.category === 'doctor_flags' && lang === 'en'
+          ? ` ${kbMatch.summary} (Source: ${kbMatch.source})`
+          : ''
+      return { content: `${locale.replies.urgent}${extra}`, isEscalation: true }
     }
+
+    // Use the extracted SakhiChakra docs knowledge base when a strong match is found
+    if (kbMatch && (lang === 'en' || intent === 'fallback')) {
+      const isDoctorGuidance = kbMatch.category === 'doctor_flags'
+      const personalNote =
+        kbMatch.category === 'cycle_faq' && cycleSummary.total > 0
+          ? cycleSummary.avg
+            ? ` (Your Track data shows ${cycleSummary.total} logged cycles with an average of ${cycleSummary.avg} days.)`
+            : ` (You currently have ${cycleSummary.total} cycle logged in Track.)`
+          : ''
+      const productNote =
+        kbMatch.category === 'hygiene_products' && products.length > 0
+          ? ` Top picks in Choose: ${products
+              .map((p) => `${p.name} (${p.price != null ? `₹${p.price}` : p.category})`)
+              .join(', ')}.`
+          : ''
+
+      return {
+        content: `${kbMatch.summary}${personalNote}${productNote} (Source: ${kbMatch.source})`,
+        isEscalation: isDoctorGuidance,
+      }
+    }
+
     if (intent === 'cycle' && cycleSummary.total > 0) {
       const personalNote = cycleSummary.avg
         ? ` (Your Track data shows ${cycleSummary.total} logged cycles with an average of ${cycleSummary.avg} days.)`
@@ -375,7 +405,7 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
     }
     if (intent === 'products' && products.length > 0) {
       const topList = products
-        .map((p) => `${p.name} (${p.price != null ? `â‚¹${p.price}` : p.category})`)
+        .map((p) => `${p.name} (${p.price != null ? `₹${p.price}` : p.category})`)
         .join(', ')
       return {
         content: `${locale.replies.products} Top picks from our catalog: ${topList}. Visit Choose to compare side by side.`,
