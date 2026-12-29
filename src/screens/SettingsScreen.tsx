@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react'
-import { Loader2, LogOut, Phone, ShieldCheck, User } from 'lucide-react'
+import { Loader2, LogOut, Mail, ShieldCheck, User } from 'lucide-react'
 import {
   formatIndianPhone,
   LIFE_STAGE_OPTIONS,
@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 
 interface SettingsScreenProps {
   userId: string
+  email?: string | null
   phone?: string | null
   displayName: string
   lifeStage: LifeStage | null
@@ -19,6 +20,7 @@ interface SettingsScreenProps {
 
 export function SettingsScreen({
   userId,
+  email,
   phone,
   displayName,
   lifeStage,
@@ -174,12 +176,12 @@ export function SettingsScreen({
                 Account
               </h2>
               <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium text-muted-plum">
-                <Phone className="h-3.5 w-3.5 text-plum-primary" />
-                {phone ? formatIndianPhone(phone) : 'Signed in via Phone OTP'}
+                <Mail className="h-3.5 w-3.5 text-plum-primary" />
+                {email || (phone ? formatIndianPhone(phone) : 'Signed in via Firebase Auth')}
               </p>
               <p className="mt-1 text-[11px] text-muted-plum">
                 Your cycle logs, symptoms, and chats are protected by Firebase
-                Phone Auth and Supabase row-level security.
+                Auth and Supabase row-level security.
               </p>
             </div>
           </div>

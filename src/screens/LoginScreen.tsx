@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  createUserWithEmailAndPassword,
   RecaptchaVerifier,
+  signInWithEmailAndPassword,
   signInWithPhoneNumber,
   type ConfirmationResult,
 } from 'firebase/auth'
 import {
   ArrowLeft,
   ArrowRight,
+  Eye,
+  EyeOff,
   Loader2,
+  Lock,
+  Mail,
   Phone,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react'
 import { LotusIcon } from '../components/LotusIcon'
 import { auth } from '../lib/firebase'
@@ -30,6 +37,16 @@ function formatFirebaseError(err: unknown): string {
   if (err && typeof err === 'object' && 'code' in err) {
     const code = String((err as { code?: unknown }).code)
     switch (code) {
+      case 'auth/invalid-email':
+        return 'Please enter a valid email address.'
+      case 'auth/invalid-credential':
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+        return 'Incorrect email or password. Please try again.'
+      case 'auth/email-already-in-use':
+        return 'An account with this email already exists. Try signing in instead.'
+      case 'auth/weak-password':
+        return 'Please choose a stronger password (at least 6 characters).'
       case 'auth/invalid-phone-number':
         return 'Please enter a valid 10-digit Indian mobile number.'
       case 'auth/too-many-requests':
@@ -42,8 +59,10 @@ function formatFirebaseError(err: unknown): string {
         return 'Security verification failed. Please try again.'
       case 'auth/quota-exceeded':
         return 'SMS quota temporarily exceeded. Please try again later.'
+      case 'auth/user-disabled':
+        return 'This account has been disabled. Please contact support.'
       case 'auth/operation-not-allowed':
-        return 'Phone sign-in is not enabled in your Firebase Authentication console.'
+        return 'This sign-in method is not enabled in your Firebase Authentication console.'
       default:
         break
     }
@@ -59,14 +78,27 @@ interface LoginScreenProps {
 }
 
 export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
-  const [step, setStep] = useState<'phone' | 'otp'>('phone')
+  // Primary auth method tabs (Email/Password default)
+  const [method, setMethod] = useState<'email' | 'phone'>('email')
+
+  // Email/Password state
+  const [emailMode, setEmailMode] = useState<'signin' | 'signup'>('signin')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+
+  // Phone OTP state
+  const [phoneStep, setPhoneStep] = useState<'phone' | 'otp'>('phone')
   const [phoneDigits, setPhoneDigits] = useState('')
   const [otp, setOtp] = useState('')
-  const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
+  const [resendTimer, setResendTimer] = useState(0)
+
+  // Shared UI state
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
-  const [resendTimer, setResendTimer] = useState(0)
 
   const otpInputRef = useRef<HTMLInputElement | null>(null)
   const recaptchaContainerRef = useRef<HTMLDivElement | null>(null)
@@ -74,6 +106,7 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
   const confirmationResultRef = useRef<ConfirmationResult | null>(null)
   const lastAutoSubmittedOtpRef = useRef<string | null>(null)
 
+  const isSignUp = emailMode === 'signup'
   const fullPhone = `+91${phoneDigits}`
 
   const clearRecaptcha = () => {
@@ -91,7 +124,6 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
   }
 
   const getOrCreateRecaptcha = (): RecaptchaVerifier => {
-    // Recreate cleanly on each send/resend to avoid stale invisible tokens
     clearRecaptcha()
     if (!recaptchaContainerRef.current) {
       throw new Error('Verification container is not ready. Please try again.')
@@ -121,10 +153,70 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
   }, [resendTimer])
 
   useEffect(() => {
-    if (step === 'otp') {
+    if (method === 'phone' && phoneStep === 'otp') {
       window.setTimeout(() => otpInputRef.current?.focus(), 60)
     }
-  }, [step])
+  }, [method, phoneStep])
+
+  const handleSwitchMethod = (nextMethod: 'email' | 'phone') => {
+    if (nextMethod === method) return
+    clearRecaptcha()
+    confirmationResultRef.current = null
+    setMethod(nextMethod)
+    setError(null)
+    setInfo(null)
+    setLoading(false)
+    setResending(false)
+    if (nextMethod === 'email') {
+      setPhoneStep('phone')
+      setOtp('')
+      setResendTimer(0)
+      lastAutoSubmittedOtpRef.current = null
+    }
+  }
+
+  const handleSwitchEmailMode = (nextMode: 'signin' | 'signup') => {
+    setEmailMode(nextMode)
+    setError(null)
+    setInfo(null)
+    setConfirmPassword('')
+  }
+
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleanEmail = email.trim()
+
+    if (!cleanEmail) {
+      setError('Please enter your email address.')
+      return
+    }
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.')
+      return
+    }
+    if (isSignUp && password !== confirmPassword) {
+      setError('Passwords do not match. Please check and try again.')
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    setInfo(null)
+
+    try {
+      const credential = isSignUp
+        ? await createUserWithEmailAndPassword(auth, cleanEmail, password)
+        : await signInWithEmailAndPassword(auth, cleanEmail, password)
+
+      if (credential.user) {
+        onAuthenticated?.()
+      }
+    } catch (err) {
+      setError(formatFirebaseError(err))
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const sendOtpCode = async (isResend = false) => {
     if (phoneDigits.length !== 10) {
@@ -145,7 +237,7 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
       const confirmation = await signInWithPhoneNumber(auth, fullPhone, verifier)
       confirmationResultRef.current = confirmation
 
-      setStep('otp')
+      setPhoneStep('otp')
       setOtp('')
       lastAutoSubmittedOtpRef.current = null
       setResendTimer(RESEND_SECONDS)
@@ -226,7 +318,7 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
   const handleChangeNumber = () => {
     clearRecaptcha()
     confirmationResultRef.current = null
-    setStep('phone')
+    setPhoneStep('phone')
     setOtp('')
     setError(null)
     setInfo(null)
@@ -246,7 +338,7 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
         className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-purple-300/35 blur-3xl"
       />
 
-      <main className="card-shadow relative z-10 w-full max-w-[430px] rounded-[28px] border border-white/80 bg-white/95 p-6 backdrop-blur-md sm:p-8">
+      <main className="card-shadow relative z-10 w-full max-w-[436px] rounded-[28px] border border-white/80 bg-white/95 p-6 backdrop-blur-md sm:p-8">
         {/* Brand */}
         <div className="flex flex-col items-center text-center">
           <div className="mb-2 flex h-16 w-20 items-center justify-center rounded-2xl bg-lavender-bg/90 shadow-xs">
@@ -260,11 +352,228 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
           </p>
         </div>
 
+        {/* Auth method tabs: Email/Password (default) & Phone OTP */}
+        <div
+          role="tablist"
+          aria-label="Sign-in method"
+          className="mt-6 grid grid-cols-2 gap-1 rounded-2xl bg-lavender-bg p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={method === 'email'}
+            onClick={() => handleSwitchMethod('email')}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+              method === 'email'
+                ? 'bg-gradient-to-r from-[#8B2FB5] to-[#6D288C] text-white shadow-sm'
+                : 'text-muted-plum hover:text-plum-dark'
+            }`}
+          >
+            <Mail className="h-3.5 w-3.5" />
+            Email / Password
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={method === 'phone'}
+            onClick={() => handleSwitchMethod('phone')}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+              method === 'phone'
+                ? 'bg-gradient-to-r from-[#8B2FB5] to-[#6D288C] text-white shadow-sm'
+                : 'text-muted-plum hover:text-plum-dark'
+            }`}
+          >
+            <Phone className="h-3.5 w-3.5" />
+            Phone OTP
+          </button>
+        </div>
+
         {/* Dedicated invisible reCAPTCHA mount point */}
         <div ref={recaptchaContainerRef} id="recaptcha-container" />
 
-        {step === 'phone' ? (
-          <form onSubmit={handlePhoneSubmit} className="mt-7 space-y-5">
+        {method === 'email' ? (
+          <div className="mt-5 space-y-4">
+            {/* Sign In / Create Account toggle */}
+            <div className="flex justify-center">
+              <div className="inline-flex rounded-full border border-line-soft bg-lavender-bg/60 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchEmailMode('signin')}
+                  className={`rounded-full px-4 py-1 text-[11px] font-bold transition ${
+                    !isSignUp
+                      ? 'bg-white text-[#3B0764] shadow-xs'
+                      : 'text-muted-plum hover:text-plum-dark'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchEmailMode('signup')}
+                  className={`rounded-full px-4 py-1 text-[11px] font-bold transition ${
+                    isSignUp
+                      ? 'bg-white text-[#3B0764] shadow-xs'
+                      : 'text-muted-plum hover:text-plum-dark'
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleEmailSubmit} className="space-y-4">
+              <div className="text-center">
+                <h2 className="text-lg font-extrabold text-[#3B0764]">
+                  {isSignUp ? 'Create your account' : 'Welcome back'}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted-plum">
+                  {isSignUp
+                    ? 'Sign up with your email to keep your health journey private and synced.'
+                    : 'Sign in with your email and password to continue.'}
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="email-input"
+                  className="mb-1.5 block text-xs font-bold text-plum-dark"
+                >
+                  Email Address
+                </label>
+                <div className="flex items-center overflow-hidden rounded-2xl border border-line-soft bg-lavender-bg/50 transition focus-within:border-plum-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-plum-primary/20">
+                  <span className="flex h-12 shrink-0 items-center justify-center pl-3.5 text-plum-primary">
+                    <Mail className="h-4 w-4" />
+                  </span>
+                  <input
+                    id="email-input"
+                    type="email"
+                    autoComplete="email"
+                    autoFocus
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      setError(null)
+                    }}
+                    placeholder="you@example.com"
+                    className="h-12 w-full bg-transparent px-3 text-sm font-medium text-plum-dark placeholder:font-normal placeholder:text-muted-plum/60 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="password-input"
+                  className="mb-1.5 block text-xs font-bold text-plum-dark"
+                >
+                  Password
+                </label>
+                <div className="flex items-center overflow-hidden rounded-2xl border border-line-soft bg-lavender-bg/50 transition focus-within:border-plum-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-plum-primary/20">
+                  <span className="flex h-12 shrink-0 items-center justify-center pl-3.5 text-plum-primary">
+                    <Lock className="h-4 w-4" />
+                  </span>
+                  <input
+                    id="password-input"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value)
+                      setError(null)
+                    }}
+                    placeholder={
+                      isSignUp ? 'At least 6 characters' : 'Enter your password'
+                    }
+                    className="h-12 w-full bg-transparent px-3 text-sm font-medium text-plum-dark placeholder:font-normal placeholder:text-muted-plum/60 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="flex h-12 shrink-0 items-center justify-center px-3.5 text-muted-plum transition hover:text-plum-primary"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {isSignUp && (
+                <div>
+                  <label
+                    htmlFor="confirm-password-input"
+                    className="mb-1.5 block text-xs font-bold text-plum-dark"
+                  >
+                    Confirm Password
+                  </label>
+                  <div className="flex items-center overflow-hidden rounded-2xl border border-line-soft bg-lavender-bg/50 transition focus-within:border-plum-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-plum-primary/20">
+                    <span className="flex h-12 shrink-0 items-center justify-center pl-3.5 text-plum-primary">
+                      <Lock className="h-4 w-4" />
+                    </span>
+                    <input
+                      id="confirm-password-input"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={6}
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value)
+                        setError(null)
+                      }}
+                      placeholder="Re-enter your password"
+                      className="h-12 w-full bg-transparent px-3 text-sm font-medium text-plum-dark placeholder:font-normal placeholder:text-muted-plum/60 outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+                >
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#8B2FB5] to-[#6D288C] text-sm font-bold text-white shadow-md shadow-purple-700/20 transition hover:from-[#7A26A1] hover:to-[#5C1F78] disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {isSignUp ? 'Creating account...' : 'Signing in...'}
+                  </>
+                ) : (
+                  <>
+                    {isSignUp ? 'Create Account' : 'Sign In'}
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+
+              <p className="text-center text-xs text-muted-plum">
+                {isSignUp ? 'Already have an account?' : 'New to Sakhi Chakra?'}{' '}
+                <button
+                  type="button"
+                  onClick={() => handleSwitchEmailMode(isSignUp ? 'signin' : 'signup')}
+                  className="font-bold text-plum-primary hover:underline"
+                >
+                  {isSignUp ? 'Sign in' : 'Create an account'}
+                </button>
+              </p>
+            </form>
+          </div>
+        ) : phoneStep === 'phone' ? (
+          <form onSubmit={handlePhoneSubmit} className="mt-5 space-y-4">
             <div className="text-center">
               <h2 className="text-lg font-extrabold text-[#3B0764]">
                 Sign in with your mobile
@@ -273,6 +582,13 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
                 Enter your 10-digit phone number and we&apos;ll send a quick
                 6-digit OTP to keep your health data private.
               </p>
+            </div>
+
+            <div className="flex justify-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-card-lavender-pill bg-card-lavender/65 px-3 py-1 text-[10.5px] font-semibold text-[#4C1D95]">
+                <Sparkles className="h-3 w-3 shrink-0 text-plum-primary" />
+                Demo mode: registered Firebase test numbers work without SMS
+              </span>
             </div>
 
             <div>
@@ -337,7 +653,7 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
             </button>
           </form>
         ) : (
-          <form onSubmit={handleOtpSubmit} className="mt-7 space-y-5">
+          <form onSubmit={handleOtpSubmit} className="mt-5 space-y-4">
             <div className="text-center">
               <h2 className="text-lg font-extrabold text-[#3B0764]">
                 Enter verification code
@@ -477,29 +793,31 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
 
         <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-line-soft pt-4 text-[11px] font-medium text-muted-plum">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-          Secured by Firebase Phone Auth · Data stored in Supabase
+          Secured by Firebase Auth · Data stored in Supabase
         </div>
 
-        <p className="mt-2.5 text-center text-[10px] leading-relaxed text-muted-plum/80">
-          Protected by reCAPTCHA —{' '}
-          <a
-            href="https://policies.google.com/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-plum-primary"
-          >
-            Privacy
-          </a>{' '}
-          &amp;{' '}
-          <a
-            href="https://policies.google.com/terms"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-plum-primary"
-          >
-            Terms
-          </a>
-        </p>
+        {method === 'phone' && (
+          <p className="mt-2.5 text-center text-[10px] leading-relaxed text-muted-plum/80">
+            Protected by reCAPTCHA —{' '}
+            <a
+              href="https://policies.google.com/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-plum-primary"
+            >
+              Privacy
+            </a>{' '}
+            &amp;{' '}
+            <a
+              href="https://policies.google.com/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-plum-primary"
+            >
+              Terms
+            </a>
+          </p>
+        )}
       </main>
     </div>
   )

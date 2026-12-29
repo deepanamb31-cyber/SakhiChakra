@@ -269,6 +269,7 @@ function App() {
     return (
       <WelcomeProfileCard
         userId={user.uid}
+        email={user.email}
         phone={user.phoneNumber}
         initialName={displayName}
         initialLifeStage={lifeStage}
@@ -334,6 +335,7 @@ function App() {
           {activeRoute === 'settings' && (
             <SettingsScreen
               userId={user.uid}
+              email={user.email}
               phone={user.phoneNumber}
               displayName={safeDisplayName}
               lifeStage={lifeStage}

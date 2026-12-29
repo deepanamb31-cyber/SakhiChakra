@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase'
 
 interface WelcomeProfileCardProps {
   userId: string
+  email?: string | null
   phone?: string | null
   initialName?: string
   initialLifeStage?: LifeStage | null
@@ -19,6 +20,7 @@ interface WelcomeProfileCardProps {
 
 export function WelcomeProfileCard({
   userId,
+  email,
   phone,
   initialName = '',
   initialLifeStage = null,
@@ -90,9 +92,9 @@ export function WelcomeProfileCard({
             Share your name and current life stage so we can tailor your
             dashboard, insights, and MIRA guidance.
           </p>
-          {phone && (
+          {(email || phone) && (
             <p className="mt-1.5 text-[11px] font-medium text-muted-plum">
-              Signed in as {formatIndianPhone(phone)}
+              Signed in as {email || formatIndianPhone(phone)}
             </p>
           )}
         </div>
@@ -209,7 +211,7 @@ export function WelcomeProfileCard({
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-plum hover:text-rose-700"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Use a different phone number
+            Use a different account
           </button>
         </div>
       </main>
