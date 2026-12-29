@@ -53,3 +53,8 @@
 .card-shadow {
   box-shadow: 0 4px 20px -10px rgba(76, 29, 149, 0.1), 0 1px 4px -1px rgba(47, 18, 68, 0.04);
 }
+
+/* Hide floating reCAPTCHA badge; attribution is shown on LoginScreen per Google policy */
+.grecaptcha-badge {
+  visibility: hidden !important;
+}

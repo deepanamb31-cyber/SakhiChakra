@@ -479,6 +479,27 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
           Secured by Firebase Phone Auth · Data stored in Supabase
         </div>
+
+        <p className="mt-2.5 text-center text-[10px] leading-relaxed text-muted-plum/80">
+          Protected by reCAPTCHA —{' '}
+          <a
+            href="https://policies.google.com/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-plum-primary"
+          >
+            Privacy
+          </a>{' '}
+          &amp;{' '}
+          <a
+            href="https://policies.google.com/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-plum-primary"
+          >
+            Terms
+          </a>
+        </p>
       </main>
     </div>
   )
