@@ -41,6 +41,7 @@ interface SavedMiraItem {
 }
 
 interface MiraScreenProps {
+  userId: string
   onNavigate: (route: NavRoute) => void
 }
 
@@ -187,7 +188,7 @@ function detectIntent(
   return 'fallback'
 }
 
-export function MiraScreen({ onNavigate }: MiraScreenProps) {
+export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
   const [lang, setLang] = useState<MiraLang>(() => {
     const stored = window.localStorage.getItem(LANG_STORAGE_KEY) as MiraLang | null
     return stored && stored in MIRA_LOCALES ? stored : 'en'
@@ -195,7 +196,6 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
   const locale = MIRA_LOCALES[lang]
 
   const [activeTab, setActiveTab] = useState<'chat' | 'saved'>('chat')
-  const [userId, setUserId] = useState<string | null>(null)
   const [messages, setMessages] = useState<MiraMessage[]>([])
   const [doctors, setDoctors] = useState<Doctor[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -223,11 +223,11 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
   useEffect(() => {
     let mounted = true
     async function hydrate() {
-      const [authRes, msgRes, docRes, prodRes, sumRes] = await Promise.all([
-        supabase.auth.getUser(),
+      const [msgRes, docRes, prodRes, sumRes] = await Promise.all([
         supabase
           .from('chat_messages')
           .select('id, role, content, created_at')
+          .eq('user_id', userId)
           .order('created_at', { ascending: true })
           .limit(60),
         supabase.from('doctors').select('*').order('name', { ascending: true }).limit(3),
@@ -239,13 +239,13 @@ export function MiraScreen({ onNavigate }: MiraScreenProps) {
         supabase
           .from('cycle_summaries')
           .select('avg_cycle_length_days, total_logged_cycles')
+          .eq('user_id', userId)
           .limit(1)
           .maybeSingle(),
       ])
 
       if (!mounted) return
 
-      setUserId(authRes.data.user?.id ?? null)
       setDoctors(docRes.data ?? [])
       setProducts(prodRes.data ?? [])
       setCycleSummary({

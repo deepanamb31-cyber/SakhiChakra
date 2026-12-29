@@ -16,12 +16,14 @@ type SakhiCircle = Tables<'sakhi_circles'>
 type SakhiCircleMember = Tables<'sakhi_circle_members'>
 
 interface SakhiCircleScreenProps {
+  userId: string
   defaultMemberName: string
   activeCircleId: string | null
   onSelectCircle: (circle: SakhiCircle | null, memberCount: number) => void
 }
 
 export function SakhiCircleScreen({
+  userId,
   defaultMemberName,
   activeCircleId,
   onSelectCircle,
@@ -154,14 +156,12 @@ export function SakhiCircleScreen({
     setCreating(true)
     setError(null)
 
-    const { data: authData } = await supabase.auth.getUser()
-
     const { data: circle, error: insertErr } = await supabase
       .from('sakhi_circles')
       .insert({
         name: trimmedName,
         description: newDescription.trim() || null,
-        created_by: authData.user?.id ?? null,
+        created_by: userId,
       })
       .select('*')
       .single()
@@ -177,7 +177,7 @@ export function SakhiCircleScreen({
       .from('sakhi_circle_members')
       .insert({
         circle_id: circle.id,
-        user_id: authData.user?.id ?? null,
+        user_id: userId,
         member_name: firstMemberName,
         role: 'admin',
       })
@@ -210,13 +210,11 @@ export function SakhiCircleScreen({
     setAddingMember(true)
     setError(null)
 
-    const { data: authData } = await supabase.auth.getUser()
-
     const { data: inserted, error: memErr } = await supabase
       .from('sakhi_circle_members')
       .insert({
         circle_id: activeCircle.id,
-        user_id: authData.user?.id ?? null,
+        user_id: userId,
         member_name: trimmed,
         role: memberRole,
       })

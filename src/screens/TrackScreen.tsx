@@ -2,8 +2,6 @@
 import { CalendarHeart, Loader2, Plus } from 'lucide-react'
 import { CycleDonut } from '../components/CycleDonut'
 import { supabase } from '../lib/supabase'
-import { getGuestUserId } from '../lib/guestUser'
-import type { NavRoute } from '../types/nav'
 import type { Tables } from '../types/database.types'
 
 type CycleLog = Tables<'cycle_logs'>
@@ -11,7 +9,7 @@ type SymptomLog = Tables<'symptom_logs'>
 type CycleSummary = Tables<'cycle_summaries'>
 
 interface TrackScreenProps {
-  onNavigate: (route: NavRoute) => void
+  userId: string
 }
 
 const SYMPTOM_OPTIONS = [
@@ -25,12 +23,10 @@ const SYMPTOM_OPTIONS = [
   'tender_breasts',
 ]
 
-export function TrackScreen({ onNavigate }: TrackScreenProps) {
-  const [userId, setUserId] = useState<string | null>(null)
+export function TrackScreen({ userId }: TrackScreenProps) {
   const [summary, setSummary] = useState<CycleSummary | null>(null)
   const [cycles, setCycles] = useState<CycleLog[]>([])
   const [symptoms, setSymptoms] = useState<SymptomLog[]>([])
-  const [loading, setLoading] = useState(true)
   const [feedback, setFeedback] = useState<string | null>(null)
 
   // Cycle form
@@ -52,48 +48,48 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
   const [savingSymptom, setSavingSymptom] = useState(false)
 
   const fetchTrackingData = useCallback(async () => {
-    const guestId = getGuestUserId()
     const [sumRes, cycRes, symRes] = await Promise.all([
-      supabase.from('cycle_summaries').select('*').limit(1).maybeSingle(),
+      supabase
+        .from('cycle_summaries')
+        .select('*')
+        .eq('user_id', userId)
+        .limit(1)
+        .maybeSingle(),
       supabase
         .from('cycle_logs')
         .select('*')
+        .eq('user_id', userId)
         .order('start_date', { ascending: false })
         .limit(12),
       supabase
         .from('symptom_logs')
         .select('*')
+        .eq('user_id', userId)
         .order('log_date', { ascending: false })
         .limit(12),
     ])
 
     return {
-      userId: guestId,
       summary: sumRes.data ?? null,
       cycles: cycRes.data ?? [],
       symptoms: symRes.data ?? [],
     }
-  }, [])
+  }, [userId])
 
   const loadData = useCallback(async () => {
-    setLoading(true)
     const next = await fetchTrackingData()
-    setUserId(next.userId)
     setSummary(next.summary)
     setCycles(next.cycles)
     setSymptoms(next.symptoms)
-    setLoading(false)
   }, [fetchTrackingData])
 
   useEffect(() => {
     let mounted = true
     void fetchTrackingData().then((next) => {
       if (!mounted) return
-      setUserId(next.userId)
       setSummary(next.summary)
       setCycles(next.cycles)
       setSymptoms(next.symptoms)
-      setLoading(false)
     })
     return () => {
       mounted = false
@@ -102,14 +98,10 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
 
   const handleSaveCycle = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!userId) {
-      setFeedback('Please sign in under Settings to save personal cycle logs.')
-      return
-    }
     setSavingCycle(true)
     setFeedback(null)
 
-    await supabase.from('user_profiles').upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true }); const { error } = await supabase.from('cycle_logs').insert({
+    const { error } = await supabase.from('cycle_logs').insert({
       user_id: userId,
       start_date: startDate,
       end_date: endDate || null,
@@ -136,14 +128,10 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
 
   const handleSaveSymptom = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!userId) {
-      setFeedback('Please sign in under Settings to save daily symptom logs.')
-      return
-    }
     setSavingSymptom(true)
     setFeedback(null)
 
-    await supabase.from('user_profiles').upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true }); const { error } = await supabase.from('symptom_logs').insert({
+    const { error } = await supabase.from('symptom_logs').insert({
       user_id: userId,
       log_date: logDate,
       flow,
@@ -207,22 +195,6 @@ export function TrackScreen({ onNavigate }: TrackScreenProps) {
 
         <CycleDonut currentDay={12} cycleLength={avgCycle} />
       </section>
-
-      {!userId && !loading && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-plum-primary/20 bg-card-lavender/70 px-4 py-3 text-xs text-plum-dark">
-          <span>
-            Because <code>cycle_logs</code> and <code>symptom_logs</code> link
-            to your Supabase account, sign in once to save personal records.
-          </span>
-          <button
-            type="button"
-            onClick={() => onNavigate('settings')}
-            className="rounded-xl bg-plum-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-plum-hover"
-          >
-            Go to Settings â†’
-          </button>
-        </div>
-      )}
 
       {feedback && (
         <div className="rounded-2xl border border-line-soft bg-white px-4 py-3 text-xs font-semibold text-plum-primary">

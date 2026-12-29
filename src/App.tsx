@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
+import { Loader2 } from 'lucide-react'
+import { LotusIcon } from './components/LotusIcon'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
+import { WelcomeProfileCard } from './components/WelcomeProfileCard'
+import { auth } from './lib/firebase'
+import { isLifeStage, type LifeStage } from './lib/lifeStages'
 import { supabase } from './lib/supabase'
 import { ChooseScreen } from './screens/ChooseScreen'
 import { ConnectScreen } from './screens/ConnectScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { LearnScreen } from './screens/LearnScreen'
+import { LoginScreen } from './screens/LoginScreen'
 import { MiraScreen } from './screens/MiraScreen'
 import { SakhiCircleScreen } from './screens/SakhiCircleScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
@@ -15,6 +22,7 @@ import type { NavRoute } from './types/nav'
 
 const ACTIVE_GROUP_KEY = 'sakhichakra_active_group_id'
 const DISPLAY_NAME_KEY = 'sakhichakra_display_name'
+const LIFE_STAGE_KEY = 'sakhichakra_life_stage'
 
 function getInitialGroupId(): { groupId: string | null; fromUrl: boolean } {
   const params = new URLSearchParams(window.location.search)
@@ -26,14 +34,38 @@ function getInitialGroupId(): { groupId: string | null; fromUrl: boolean } {
   return { groupId: stored, fromUrl: false }
 }
 
+function AppLoadingScreen({ label }: { label: string }) {
+  return (
+    <div className="flex min-h-svh flex-col items-center justify-center bg-gradient-to-br from-[#FCE6F3] via-[#F7ECFD] to-[#E6D6FC] px-4 text-center">
+      <LotusIcon className="h-14 w-18 animate-pulse" />
+      <p className="mt-3 text-lg font-extrabold text-[#3B0764]">Sakhi Chakra</p>
+      <div className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-muted-plum">
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-plum-primary" />
+        {label}
+      </div>
+    </div>
+  )
+}
+
 function App() {
+  const [user, setUser] = useState<User | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [profileResolvedForUserId, setProfileResolvedForUserId] = useState<
+    string | null
+  >(null)
+  const [needsOnboarding, setNeedsOnboarding] = useState(false)
+  const [lifeStage, setLifeStage] = useState<LifeStage | null>(() => {
+    const stored = window.localStorage.getItem(LIFE_STAGE_KEY)
+    return isLifeStage(stored) ? stored : null
+  })
+
   const [initialGroup] = useState(() => getInitialGroupId())
   const [activeRoute, setActiveRoute] = useState<NavRoute>(
     initialGroup.fromUrl ? 'support' : 'home',
   )
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [displayName, setDisplayName] = useState<string>(
-    () => window.localStorage.getItem(DISPLAY_NAME_KEY) || 'Priya',
+    () => window.localStorage.getItem(DISPLAY_NAME_KEY) || '',
   )
 
   // Active Sakhi Circle state (persisted via ?group=<id> + localStorage)
@@ -51,9 +83,76 @@ function App() {
     }, 2800)
   }, [])
 
-  // Preload active circle info for Home / Sidebar on initial load
+  // Restore persisted Firebase Auth session & listen for auth changes
   useEffect(() => {
-    if (!initialGroup.groupId) return
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser)
+      setAuthLoading(false)
+      if (!nextUser) {
+        setProfileResolvedForUserId(null)
+        setNeedsOnboarding(false)
+        setActiveCircleName(null)
+        setActiveCircleMemberCount(0)
+      }
+    })
+
+    return () => {
+      unsubscribe()
+    }
+  }, [])
+
+  // Check user_profiles in Supabase for Firebase user.uid after login / refresh
+  useEffect(() => {
+    const userId = user?.uid
+    if (!userId) return
+    if (profileResolvedForUserId === userId) return
+
+    let mounted = true
+
+    async function checkProfile() {
+      const { data: profile, error } = await supabase
+        .from('user_profiles')
+        .select('id, display_name, life_stage')
+        .eq('id', userId!)
+        .maybeSingle()
+
+      if (!mounted) return
+
+      if (error) {
+        // Show onboarding card so the user can see any schema/RLS error clearly
+        setNeedsOnboarding(true)
+        setProfileResolvedForUserId(userId!)
+        return
+      }
+
+      const name = profile?.display_name?.trim() ?? ''
+      const stage = isLifeStage(profile?.life_stage)
+        ? profile.life_stage
+        : null
+
+      setDisplayName(name)
+      setLifeStage(stage)
+
+      if (name) {
+        window.localStorage.setItem(DISPLAY_NAME_KEY, name)
+      }
+      if (stage) {
+        window.localStorage.setItem(LIFE_STAGE_KEY, stage)
+      }
+
+      setNeedsOnboarding(!profile || !name || !stage)
+      setProfileResolvedForUserId(userId!)
+    }
+
+    void checkProfile()
+    return () => {
+      mounted = false
+    }
+  }, [user?.uid, profileResolvedForUserId])
+
+  // Preload active circle info for Home / Sidebar once authenticated
+  useEffect(() => {
+    if (!user || !initialGroup.groupId) return
     let mounted = true
     async function hydrateActiveCircle() {
       const [{ data: circle }, { count }] = await Promise.all([
@@ -78,7 +177,7 @@ function App() {
     return () => {
       mounted = false
     }
-  }, [initialGroup.groupId])
+  }, [user, initialGroup.groupId])
 
   const handleSelectCircle = useCallback(
     (circle: Tables<'sakhi_circles'> | null, memberCount: number) => {
@@ -113,11 +212,73 @@ function App() {
     window.localStorage.setItem(DISPLAY_NAME_KEY, name)
   }, [])
 
+  const handleUpdateLifeStage = useCallback((stage: LifeStage) => {
+    setLifeStage(stage)
+    window.localStorage.setItem(LIFE_STAGE_KEY, stage)
+  }, [])
+
+  const handleOnboardingComplete = useCallback(
+    (name: string, stage: LifeStage) => {
+      setDisplayName(name)
+      setLifeStage(stage)
+      window.localStorage.setItem(DISPLAY_NAME_KEY, name)
+      window.localStorage.setItem(LIFE_STAGE_KEY, stage)
+      setNeedsOnboarding(false)
+      showToast(`Welcome to Sakhi Chakra, ${name}! 💜`)
+    },
+    [showToast],
+  )
+
   const handleLogout = useCallback(async () => {
-    await supabase.auth.signOut()
-    showToast('Signed out safely. See you soon 💜')
+    await signOut(auth)
+    window.localStorage.removeItem(DISPLAY_NAME_KEY)
+    window.localStorage.removeItem(LIFE_STAGE_KEY)
+    setDisplayName('')
+    setLifeStage(null)
+    setProfileResolvedForUserId(null)
+    setNeedsOnboarding(false)
     setActiveRoute('home')
+    showToast('Signed out safely. See you soon 💜')
   }, [showToast])
+
+  if (authLoading) {
+    return <AppLoadingScreen label="Restoring your session..." />
+  }
+
+  if (!user) {
+    return (
+      <>
+        <LoginScreen />
+        {toast && (
+          <div
+            role="status"
+            className="fixed bottom-5 right-5 z-50 rounded-2xl bg-plum-primary px-4 py-3 text-xs font-semibold text-white shadow-lg"
+          >
+            {toast}
+          </div>
+        )}
+      </>
+    )
+  }
+
+  if (profileResolvedForUserId !== user.uid) {
+    return <AppLoadingScreen label="Loading your profile..." />
+  }
+
+  if (needsOnboarding) {
+    return (
+      <WelcomeProfileCard
+        userId={user.uid}
+        phone={user.phoneNumber}
+        initialName={displayName}
+        initialLifeStage={lifeStage}
+        onComplete={handleOnboardingComplete}
+        onSignOut={() => void handleLogout()}
+      />
+    )
+  }
+
+  const safeDisplayName = displayName || 'Sakhi'
 
   return (
     <div className="min-h-svh bg-canvas text-plum-dark">
@@ -133,7 +294,7 @@ function App() {
       <div className="flex min-h-svh flex-col lg:pl-[224px]">
         <TopBar
           activeRoute={activeRoute}
-          displayName={displayName}
+          displayName={safeDisplayName}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onNavigate={handleNavigate}
         />
@@ -141,7 +302,8 @@ function App() {
         <main className="mx-auto w-full max-w-[1260px] flex-1 px-4 pb-6 pt-1 sm:px-6 lg:px-7">
           {activeRoute === 'home' && (
             <HomeScreen
-              displayName={displayName}
+              userId={user.uid}
+              displayName={safeDisplayName}
               onNavigate={handleNavigate}
               activeCircleName={activeCircleName}
               activeCircleMemberCount={activeCircleMemberCount}
@@ -150,12 +312,10 @@ function App() {
 
           {activeRoute === 'learn' && <LearnScreen />}
 
-          {activeRoute === 'track' && (
-            <TrackScreen onNavigate={handleNavigate} />
-          )}
+          {activeRoute === 'track' && <TrackScreen userId={user.uid} />}
 
           {activeRoute === 'mira' && (
-            <MiraScreen onNavigate={handleNavigate} />
+            <MiraScreen userId={user.uid} onNavigate={handleNavigate} />
           )}
 
           {activeRoute === 'choose' && <ChooseScreen />}
@@ -164,7 +324,8 @@ function App() {
 
           {activeRoute === 'support' && (
             <SakhiCircleScreen
-              defaultMemberName={displayName}
+              userId={user.uid}
+              defaultMemberName={safeDisplayName}
               activeCircleId={activeCircleId}
               onSelectCircle={handleSelectCircle}
             />
@@ -172,8 +333,13 @@ function App() {
 
           {activeRoute === 'settings' && (
             <SettingsScreen
-              displayName={displayName}
+              userId={user.uid}
+              phone={user.phoneNumber}
+              displayName={safeDisplayName}
+              lifeStage={lifeStage}
               onUpdateDisplayName={handleUpdateDisplayName}
+              onUpdateLifeStage={handleUpdateLifeStage}
+              onSignOut={handleLogout}
             />
           )}
         </main>

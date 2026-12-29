@@ -367,6 +367,7 @@ export type Database = {
           },
         ]
       }
+      // user_profiles.id and all user_id / created_by columns store Firebase UID strings (text in Postgres)
       user_profiles: {
         Row: {
           avg_cycle_length: number
@@ -374,6 +375,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          life_stage: string | null
         }
         ComputedFields: never
         Insert: {
@@ -382,6 +384,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id: string
+          life_stage?: string | null
         }
         Update: {
           avg_cycle_length?: number
@@ -389,6 +392,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          life_stage?: string | null
         }
         Relationships: []
       }

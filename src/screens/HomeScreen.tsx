@@ -17,6 +17,7 @@ import { supabase } from '../lib/supabase'
 import type { NavRoute } from '../types/nav'
 
 interface HomeScreenProps {
+  userId: string
   displayName: string
   onNavigate: (route: NavRoute) => void
   activeCircleName?: string | null
@@ -52,6 +53,7 @@ const DEFAULT_SNAPSHOT: CycleSnapshot = {
 }
 
 export function HomeScreen({
+  userId,
   displayName,
   onNavigate,
   activeCircleName,
@@ -67,11 +69,13 @@ export function HomeScreen({
         supabase
           .from('cycle_summaries')
           .select('avg_cycle_length_days, total_logged_cycles')
+          .eq('user_id', userId)
           .limit(1)
           .maybeSingle(),
         supabase
           .from('cycle_logs')
           .select('start_date')
+          .eq('user_id', userId)
           .order('start_date', { ascending: false })
           .limit(1)
           .maybeSingle(),
@@ -108,7 +112,7 @@ export function HomeScreen({
     return () => {
       active = false
     }
-  }, [])
+  }, [userId])
 
   const quickActions: {
     id: NavRoute
