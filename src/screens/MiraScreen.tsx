@@ -2,6 +2,7 @@
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
   Bookmark,
   Check,
   Copy,
@@ -17,13 +18,19 @@ import {
 import { LotusIcon } from '../components/LotusIcon'
 import { MiraButterflyIcon } from '../components/MiraButterflyIcon'
 import { MIRA_LANG_LIST, MIRA_LOCALES, type MiraLang } from '../data/docs/miraLocales'
-import { searchKnowledgeBase } from '../data/miraKnowledgeBase'
+import { searchKnowledgeBaseTop } from '../data/miraKnowledgeBase'
 import { supabase } from '../lib/supabase'
 import type { Tables } from '../types/database.types'
 import type { NavRoute } from '../types/nav'
 
 type Doctor = Tables<'doctors'>
 type Product = Tables<'menstrual_products'>
+
+interface MiraSourceRef {
+  title: string
+  source: string
+  fileName: string
+}
 
 interface MiraMessage {
   id: string
@@ -32,6 +39,7 @@ interface MiraMessage {
   created_at: string
   isEscalation?: boolean
   lang?: MiraLang
+  sources?: MiraSourceRef[]
 }
 
 interface SavedMiraItem {
@@ -363,37 +371,81 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
     }
   }
 
-  const buildReply = (text: string): { content: string; isEscalation: boolean } => {
+  const buildReply = (
+    text: string,
+  ): { content: string; isEscalation: boolean; sources: MiraSourceRef[] } => {
     const intent = detectIntent(text)
-    const kbMatch = searchKnowledgeBase(text)
+    const kbMatches = searchKnowledgeBaseTop(text, 2)
+    const primaryMatch = kbMatches[0]
+    const secondaryMatch =
+      kbMatches[1] && kbMatches[1].score >= 4 ? kbMatches[1] : undefined
+    const selectedMatches = [primaryMatch, secondaryMatch].filter(
+      (m): m is NonNullable<typeof m> => Boolean(m),
+    )
+
+    const sources: MiraSourceRef[] = selectedMatches.map((m) => ({
+      title: m.entry.title,
+      source: m.entry.source,
+      fileName: m.entry.fileName,
+    }))
 
     if (intent === 'urgent') {
-      const extra =
-        kbMatch && kbMatch.category === 'doctor_flags' && lang === 'en'
-          ? ` ${kbMatch.summary} (Source: ${kbMatch.source})`
+      const doctorFlags = selectedMatches.filter(
+        (m) => m.entry.category === 'doctor_flags',
+      )
+      const grounded =
+        lang === 'en' && doctorFlags.length > 0
+          ? ` ${doctorFlags.map((m) => m.entry.summary).join(' ')}`
           : ''
-      return { content: `${locale.replies.urgent}${extra}`, isEscalation: true }
+      const sourceNote =
+        lang === 'en' && doctorFlags.length > 0
+          ? ` (Source: ${[...new Set(doctorFlags.map((m) => m.entry.source))].join('; ')})`
+          : ''
+      return {
+        content: `${locale.replies.urgent}${grounded}${sourceNote}`,
+        isEscalation: true,
+        sources: doctorFlags.map((m) => ({
+          title: m.entry.title,
+          source: m.entry.source,
+          fileName: m.entry.fileName,
+        })),
+      }
     }
 
-    // Use the extracted SakhiChakra docs knowledge base when a strong match is found
-    if (kbMatch && (lang === 'en' || intent === 'fallback')) {
-      const isDoctorGuidance = kbMatch.category === 'doctor_flags'
+    // Use top matching document excerpts from miraKnowledgeBase.ts as grounded context
+    if (selectedMatches.length > 0 && (lang === 'en' || intent === 'fallback')) {
+      const isDoctorGuidance = selectedMatches.some(
+        (m) => m.entry.category === 'doctor_flags',
+      )
+      const excerptText = selectedMatches
+        .map((m) => m.entry.summary)
+        .join(' ')
+      const hasCycleFaq = selectedMatches.some(
+        (m) => m.entry.category === 'cycle_faq',
+      )
+      const hasProducts = selectedMatches.some(
+        (m) => m.entry.category === 'hygiene_products',
+      )
       const personalNote =
-        kbMatch.category === 'cycle_faq' && cycleSummary.total > 0
+        hasCycleFaq && cycleSummary.total > 0
           ? cycleSummary.avg
             ? ` (Your Track data shows ${cycleSummary.total} logged cycles with an average of ${cycleSummary.avg} days.)`
             : ` (You currently have ${cycleSummary.total} cycle logged in Track.)`
           : ''
       const productNote =
-        kbMatch.category === 'hygiene_products' && products.length > 0
+        hasProducts && products.length > 0
           ? ` Top picks in Choose: ${products
               .map((p) => `${p.name} (${p.price != null ? `₹${p.price}` : p.category})`)
               .join(', ')}.`
           : ''
+      const uniqueSourceTitles = [
+        ...new Set(selectedMatches.map((m) => m.entry.source)),
+      ]
 
       return {
-        content: `${kbMatch.summary}${personalNote}${productNote} (Source: ${kbMatch.source})`,
+        content: `${excerptText}${personalNote}${productNote} (Source: ${uniqueSourceTitles.join('; ')})`,
         isEscalation: isDoctorGuidance,
+        sources,
       }
     }
 
@@ -401,7 +453,11 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
       const personalNote = cycleSummary.avg
         ? ` (Your Track data shows ${cycleSummary.total} logged cycles with an average of ${cycleSummary.avg} days.)`
         : ` (You currently have ${cycleSummary.total} cycle logged in Track.)`
-      return { content: `${locale.replies.cycle}${personalNote}`, isEscalation: false }
+      return {
+        content: `${locale.replies.cycle}${personalNote}`,
+        isEscalation: false,
+        sources: [],
+      }
     }
     if (intent === 'products' && products.length > 0) {
       const topList = products
@@ -410,9 +466,10 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
       return {
         content: `${locale.replies.products} Top picks from our catalog: ${topList}. Visit Choose to compare side by side.`,
         isEscalation: false,
+        sources: [],
       }
     }
-    return { content: locale.replies[intent], isEscalation: false }
+    return { content: locale.replies[intent], isEscalation: false, sources: [] }
   }
 
   const handleSend = async (promptText?: string) => {
@@ -428,7 +485,7 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
     setInput('')
     setSending(true)
 
-    const { content: replyContent, isEscalation } = buildReply(text)
+    const { content: replyContent, isEscalation, sources } = buildReply(text)
     const userMsg: MiraMessage = {
       id: `local-u-${Date.now()}`,
       role: 'user',
@@ -443,6 +500,7 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
       created_at: new Date().toISOString(),
       isEscalation,
       lang,
+      sources,
     }
 
     setMessages((prev) => [...prev, userMsg, assistantMsg])
@@ -774,6 +832,20 @@ export function MiraScreen({ userId, onNavigate }: MiraScreenProps) {
                           </div>
                         )}
                         <p>{msg.content}</p>
+                        {!isUser && msg.sources && msg.sources.length > 0 && (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-line-soft/70 pt-2">
+                            {msg.sources.map((src) => (
+                              <span
+                                key={`${src.fileName}-${src.title}`}
+                                title={src.fileName}
+                                className="inline-flex items-center gap-1 rounded-full bg-card-lavender/75 px-2.5 py-0.5 text-[10px] font-semibold text-[#4C1D95]"
+                              >
+                                <BookOpen className="h-3 w-3 shrink-0" />
+                                {src.source} — {src.title}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       {/* Escalation care card with mandatory "No diagnosis is made." */}
